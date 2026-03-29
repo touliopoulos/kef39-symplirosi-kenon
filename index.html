@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Η Καρχηδόνα συγκρούεται με τη Ρώμη - Παιχνίδι</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .text-content {
+            line-height: 2.2;
+            font-size: 1.1rem;
+            color: white;
+        }
+
+        .blank-space {
+            display: inline-block;
+            min-width: 120px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.2);
+            border-bottom: 2px solid #fff;
+            border-radius: 4px;
+            margin: 0 5px;
+            cursor: pointer;
+            text-align: center;
+            line-height: 32px;
+            transition: all 0.3s ease;
+            position: relative;
+            vertical-align: middle;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .blank-space:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .blank-space.correct {
+            border-bottom-color: #4ade80;
+            color: #4ade80;
+        }
+
+        .blank-space.wrong {
+            border-bottom-color: #f87171;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .options-popup {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 100;
+            display: none;
+            width: 180px;
+            padding: 8px;
+            margin-top: 10px;
+        }
+
+        .options-popup.active {
+            display: block;
+        }
+
+        .option-item {
+            padding: 8px 12px;
+            color: #333;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.2s;
+            line-height: 1.4;
+            font-size: 0.95rem;
+        }
+
+        .option-item:hover {
+            background: #f0f0f0;
+        }
+
+        .summary-table th, .summary-table td {
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 12px;
+            text-align: left;
+        }
+
+        .btn-primary {
+            background: #4ade80;
+            color: #1a2a6c;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Αρχική Οθόνη -->
+    <div id="start-screen" class="glass p-8 max-w-2xl w-full text-center text-white">
+        <h1 class="text-4xl font-bold mb-6" style="font-family: 'Comfortaa', cursive;">Κεφάλαιο 39</h1>
+        <h2 class="text-2xl mb-8">Η Καρχηδόνα συγκρούεται με τη Ρώμη</h2>
+        <p class="mb-8 text-lg opacity-90">Συμπλήρωσε τα κενά στο κείμενο επιλέγοντας τη σωστή απάντηση. Πρόσεξε, οι επιλογές είναι παγίδες!</p>
+        <button onclick="startGame()" class="btn-primary text-xl">Έναρξη Παιχνιδιού</button>
+    </div>
+
+    <!-- Οθόνη Παιχνιδιού -->
+    <div id="game-screen" class="glass p-6 md:p-10 max-w-4xl w-full hidden">
+        <div class="flex justify-between items-center mb-6 text-white border-b border-white/20 pb-4">
+            <h3 class="font-bold">Πρόοδος: <span id="progress-text">0/10</span></h3>
+            <div id="timer" class="font-mono bg-black/20 px-4 py-1 rounded-full">00:00</div>
+        </div>
+        
+        <div id="text-container" class="text-content mb-10">
+            <!-- Το κείμενο θα μπει εδώ μέσω JS -->
+        </div>
+
+        <div id="finish-action" class="text-center hidden">
+            <button onclick="showSummary()" class="btn-primary">Δες τη Σύνοψη</button>
+        </div>
+    </div>
+
+    <!-- Οθόνη Συνόψεως -->
+    <div id="summary-screen" class="glass p-6 md:p-10 max-w-5xl w-full hidden overflow-y-auto max-h-[90vh]">
+        <h2 class="text-3xl font-bold text-white mb-6 text-center">Σύνοψη Απαντήσεων</h2>
+        <div class="overflow-x-auto">
+            <table class="summary-table w-full text-white mb-8">
+                <thead>
+                    <tr class="bg-white/10">
+                        <th>Ερώτηση (Κενό)</th>
+                        <th>Σωστή Απάντηση</th>
+                        <th>Προσπάθεια</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-body">
+                    <!-- Γεμίζει δυναμικά -->
+                </tbody>
+            </table>
+        </div>
+        <div class="text-center">
+            <button onclick="resetGame()" class="bg-red-500 hover:bg-red-600 text-white px-8 py-3 rounded-full font-bold transition-all">Κλείσιμο & Επιστροφή</button>
+        </div>
+    </div>
+
+    <script>
+        const gameData = [
+            { id: 1, correct: "Φοίνικες", options: ["Φοίνικες", "Έλληνες", "Αιγύπτιοι"] },
+            { id: 2, correct: "κασσίτερου", options: ["κασσίτερου", "σιδήρου", "χαλκού"] },
+            { id: 3, correct: "Καρχηδόνα", options: ["Καρχηδόνα", "Αλεξάνδρεια", "Κυρήνη"] },
+            { id: 4, correct: "διακόσια", options: ["διακόσια", "εκατό", "πενήντα"] },
+            { id: 5, correct: "Αννίβας", options: ["Αννίβας", "Αμίλκας", "Ασδρούβας"] },
+            { id: 6, correct: "ξηρά", options: ["ξηρά", "θάλασσα", "αέρα"] },
+            { id: 7, correct: "ελέφαντες", options: ["ελέφαντες", "καμήλες", "άρματα"] },
+            { id: 8, correct: "Άλπεις", options: ["Άλπεις", "Άνδεις", "Απέννινα"] },
+            { id: 9, correct: "Σκιπίωνα", options: ["Σκιπίωνα", "Μάριο", "Σύλλα"] },
+            { id: 10, correct: "146 π.Χ.", options: ["146 π.Χ.", "202 π.Χ.", "44 π.Χ."] }
+        ];
+
+        let results = [];
+        let startTime;
+        let timerInterval;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            results = gameData.map(item => ({ id: item.id, attempts: 0, solved: false, correctText: item.correct }));
+            renderText();
+            startTimer();
+        }
+
+        function renderText() {
+            const container = document.getElementById('text-container');
+            container.innerHTML = `
+                Οι <span class="blank-space" id="blank-1" onclick="togglePopup(1)">...</span> είχαν αναπτύξει εμπορικές σχέσεις με τους κατοίκους της Ισπανίας. 
+                Η Ισπανία τότε είχε το εμπόριο του χρυσού και του <span class="blank-space" id="blank-2" onclick="togglePopup(2)">...</span>. 
+                Μεγαλύτερη αποικία τους ήταν η <span class="blank-space" id="blank-3" onclick="togglePopup(3)">...</span>, η οποία έγινε η πιο πλούσια πόλη του κόσμου. 
+                Ρωμαίοι και Καρχηδόνιοι πολέμησαν με πείσμα και οι πόλεμοι αυτοί κράτησαν <span class="blank-space" id="blank-4" onclick="togglePopup(4)">...</span> χρόνια περίπου. 
+                Ονομαστή υπήρξε η εκστρατεία που έκανε ο στρατηγός <span class="blank-space" id="blank-5" onclick="togglePopup(5)">...</span> εναντίον της Ρώμης. 
+                Επειδή δεν ήταν εύκολο να γίνει η επιχείρηση από τη θάλασσα, προσπάθησε από την <span class="blank-space" id="blank-6" onclick="togglePopup(6)">...</span>. 
+                Ξεκίνησε με πολύ στρατό, ιππικό και <span class="blank-space" id="blank-7" onclick="togglePopup(7)">...</span> από την Ισπανία. 
+                Διέσχισε με δυσκολία τις <span class="blank-space" id="blank-8" onclick="togglePopup(8)">...</span> και έκανε εισβολή στην Ιταλία. 
+                Τελικά οι Ρωμαίοι με αρχηγό το <span class="blank-space" id="blank-9" onclick="togglePopup(9)">...</span> νίκησαν τους Καρχηδόνιους στη Ζάμα. 
+                Αργότερα οι Ρωμαίοι έστειλαν πάλι στρατό και κατέστρεψαν την Καρχηδόνα το <span class="blank-space" id="blank-10" onclick="togglePopup(10)">...</span>.
+            `;
+            
+            // Δημιουργία των popups για κάθε κενό
+            gameData.forEach(item => {
+                const blank = document.getElementById(`blank-${item.id}`);
+                const popup = document.createElement('div');
+                popup.className = 'options-popup';
+                popup.id = `popup-${item.id}`;
+                
+                // Shuffle επιλογών
+                const shuffledOptions = shuffleArray([...item.options]);
+                
+                shuffledOptions.forEach(opt => {
+                    const div = document.createElement('div');
+                    div.className = 'option-item';
+                    div.innerText = opt;
+                    div.onclick = (e) => {
+                        e.stopPropagation();
+                        checkAnswer(item.id, opt);
+                    };
+                    popup.appendChild(div);
+                });
+                blank.appendChild(popup);
+            });
+        }
+
+        function togglePopup(id) {
+            // Κλείσιμο όλων των άλλων
+            document.querySelectorAll('.options-popup').forEach(p => {
+                if(p.id !== `popup-${id}`) p.classList.remove('active');
+            });
+            
+            const result = results.find(r => r.id === id);
+            if (result.solved) return;
+
+            const popup = document.getElementById(`popup-${id}`);
+            popup.classList.toggle('active');
+        }
+
+        function checkAnswer(id, selected) {
+            const data = gameData.find(d => d.id === id);
+            const result = results.find(r => r.id === id);
+            const blank = document.getElementById(`blank-${id}`);
+            const popup = document.getElementById(`popup-${id}`);
+
+            result.attempts++;
+
+            if (selected === data.correct) {
+                result.solved = true;
+                blank.innerText = selected;
+                blank.classList.add('correct');
+                blank.classList.remove('wrong');
+                popup.classList.remove('active');
+                updateProgress();
+            } else {
+                blank.classList.add('wrong');
+                setTimeout(() => blank.classList.remove('wrong'), 500);
+                popup.classList.remove('active');
+                // Ο μαθητής μπορεί να ξαναπροσπαθήσει απλά κάνοντας κλικ πάλι
+            }
+            
+            if (results.every(r => r.solved)) {
+                clearInterval(timerInterval);
+                document.getElementById('finish-action').classList.remove('hidden');
+            }
+        }
+
+        function updateProgress() {
+            const count = results.filter(r => r.solved).length;
+            document.getElementById('progress-text').innerText = `${count}/10`;
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const now = Date.now();
+                const diff = now - startTime;
+                const mins = Math.floor(diff / 60000);
+                const secs = Math.floor((diff % 60000) / 1000);
+                document.getElementById('timer').innerText = 
+                    `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function showSummary() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('summary-screen').classList.remove('hidden');
+            
+            const tbody = document.getElementById('summary-body');
+            tbody.innerHTML = '';
+            
+            results.forEach((res, index) => {
+                const tr = document.createElement('tr');
+                const status = res.attempts === 1 ? 
+                    '<span class="text-green-400 font-bold">Με την πρώτη!</span>' : 
+                    `<span class="text-yellow-400">Διορθώθηκε (${res.attempts} προσπ.)</span>`;
+                
+                tr.innerHTML = `
+                    <td>Κενό #${index + 1}</td>
+                    <td>${res.correctText}</td>
+                    <td>${status}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function resetGame() {
+            document.getElementById('summary-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('finish-action').classList.add('hidden');
+            document.getElementById('progress-text').innerText = "0/10";
+            document.getElementById('timer').innerText = "00:00";
+            clearInterval(timerInterval);
+        }
+
+        // Κλείσιμο των popups αν γίνει κλικ οπουδήποτε αλλού
+        window.onclick = function(event) {
+            if (!event.target.matches('.blank-space')) {
+                document.querySelectorAll('.options-popup').forEach(p => p.classList.remove('active'));
+            }
+        }
+    </script>
+</body>
+</html>
